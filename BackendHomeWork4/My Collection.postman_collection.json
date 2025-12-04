@@ -1,0 +1,569 @@
+{
+	"info": {
+		"_postman_id": "274ceeda-9c02-4539-b0ca-a6fe78d6cd7b",
+		"name": "My Collection",
+		"description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you’re ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "50557332",
+		"_collection_link": "https://yachromov-9582617.postman.co/workspace/Chromov's-Workspace~aa52a9c0-dee5-4ad0-8b56-5b67e23e49b0/collection/50557332-274ceeda-9c02-4539-b0ca-a6fe78d6cd7b?action=share&source=collection_link&creator=50557332"
+	},
+	"item": [
+		{
+			"name": "Books",
+			"item": [
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"\r",
+									"pm.test(\"Статус 200\", function () {\r",
+									"    pm.response.to.have.status(200);\r",
+									"});\r",
+									"pm.test(\"Ответ в JSON\", function () {\r",
+									"    pm.response.to.be.json;\r",
+									"});\r",
+									"pm.test(\"Есть список книг\", function () {\r",
+									"    const jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData).to.have.property(\"content\");\r",
+									"    pm.expect(jsonData.content).to.be.an(\"array\");\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Книга содержит обязательные поля\", function () {\r",
+									"    const jsonData = pm.response.json();\r",
+									"    if (jsonData.content.length > 0) {\r",
+									"        const book = jsonData.content[0];\r",
+									"        pm.expect(book).to.have.property(\"id\");\r",
+									"        pm.expect(book).to.have.property(\"title\");\r",
+									"        pm.expect(book).to.have.property(\"author\");\r",
+									"        pm.expect(book).to.have.property(\"genre\");\r",
+									"    }\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}}/books",
+							"host": [
+								"{{baseUrl}}}"
+							],
+							"path": [
+								"books"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Статус 201\", () => pm.response.to.have.status(201));\r",
+									"const review = pm.response.json();\r",
+									"pm.test(\"Отзыв содержит ключевые поля\", () => {\r",
+									"    pm.expect(review.id).to.exist;\r",
+									"    pm.expect(review.bookId).to.exist;\r",
+									"    pm.expect(review.userId).to.exist;\r",
+									"    pm.expect(review.rating).to.exist;\r",
+									"    pm.expect(review.comment).to.exist;\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/books/{bookId}/reviews",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"books",
+								"{bookId}",
+								"reviews"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Статус 201\", () => pm.response.to.have.status(201));\r",
+									"const review = pm.response.json();\r",
+									"pm.expect(review.id).to.exist;\r",
+									"pm.expect(review.bookId).to.exist;\r",
+									"pm.expect(review.userId).to.exist;\r",
+									"pm.expect(review.rating).to.exist;\r",
+									"pm.expect(review.comment).to.exist;\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/books/{bookId}/reviews",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"books",
+								"{bookId}",
+								"reviews"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Loans",
+			"item": [
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Статус 201\", () => pm.response.to.have.status(201));\r",
+									"const loan = pm.response.json();\r",
+									"pm.test(\"Заем содержит ключевые поля\", () => {\r",
+									"    pm.expect(loan.id).to.exist;\r",
+									"    pm.expect(loan.userId).to.exist;\r",
+									"    pm.expect(loan.bookId).to.exist;\r",
+									"    pm.expect(loan.status).to.exist;\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"bookId\": \"22222222-2222-2222-2222-222222222222\",\r\n  \"termDays\": 14\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/loans",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"loans"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));\r",
+									"const loan = pm.response.json();\r",
+									"pm.expect(loan.id).to.exist;\r",
+									"pm.expect(loan.userId).to.exist;\r",
+									"pm.expect(loan.bookId).to.exist;\r",
+									"pm.expect(loan.status).to.exist;\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}}/loans/{loanId}",
+							"host": [
+								"{{baseUrl}}}"
+							],
+							"path": [
+								"loans",
+								"{loanId}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));\r",
+									"const resp = pm.response.json();\r",
+									"pm.expect(resp.loan).to.exist;\r",
+									"pm.expect(resp.loan.status).to.exist;\r",
+									"if (resp.fine) {\r",
+									"    pm.expect(resp.fine.amount).to.exist;\r",
+									"    pm.expect(resp.fine.currency).to.exist;\r",
+									"}\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/loans/{loanId}/return",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"loans",
+								"{loanId}",
+								"return"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Reservations",
+			"item": [
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Статус 201\", () => pm.response.to.have.status(201));\r",
+									"const reservation = pm.response.json();\r",
+									"pm.test(\"Резерв содержит ключевые поля\", () => {\r",
+									"    pm.expect(reservation.id).to.exist;\r",
+									"    pm.expect(reservation.userId).to.exist;\r",
+									"    pm.expect(reservation.bookId).to.exist;\r",
+									"    pm.expect(reservation.status).to.exist;\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/reservations",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"reservations"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));\r",
+									"const reservation = pm.response.json();\r",
+									"pm.expect(reservation.id).to.exist;\r",
+									"pm.expect(reservation.userId).to.exist;\r",
+									"pm.expect(reservation.bookId).to.exist;\r",
+									"pm.expect(reservation.status).to.exist;\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/resetvations/{reservationsId}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"resetvations",
+								"{reservationsId}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Статус 204\", () => pm.response.to.have.status(204));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/resetvations/{reservationsId}?",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"resetvations",
+								"{reservationsId}"
+							],
+							"query": [
+								{
+									"key": "",
+									"value": null
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Users",
+			"item": [
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));\r",
+									"const loans = pm.response.json();\r",
+									"pm.expect(loans).to.be.an(\"array\");\r",
+									"if (loans.length > 0) {\r",
+									"    const loan = loans[0];\r",
+									"    pm.expect(loan.id).to.exist;\r",
+									"    pm.expect(loan.userId).to.exist;\r",
+									"    pm.expect(loan.bookId).to.exist;\r",
+									"    pm.expect(loan.status).to.exist;\r",
+									"}\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/users/{userId}/loans",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users",
+								"{userId}",
+								"loans"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/users/{userId}/fines",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users",
+								"{userId}",
+								"fines"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Fines",
+			"item": [
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));\r",
+									"\r",
+									"const fine = pm.response.json();\r",
+									"\r",
+									"pm.test(\"Штраф содержит обязательные поля\", () => {\r",
+									"    pm.expect(fine.amount).to.exist;\r",
+									"    pm.expect(fine.currency).to.exist;\r",
+									"    pm.expect(fine.daysOverdue).to.exist;\r",
+									"    pm.expect(fine.dailyRate).to.exist;\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Сумма штрафа >= 0\", () => {\r",
+									"    pm.expect(fine.amount).to.be.at.least(0);\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/loans/{loanId}/fine",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"loans",
+								"{loanId}",
+								"fine"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Статус 200\", () => pm.response.to.have.status(200));\r",
+									"\r",
+									"const fines = pm.response.json();\r",
+									"pm.test(\"Сводка штрафов содержит обязательные поля\", () => {\r",
+									"    pm.expect(fines.userId).to.exist;\r",
+									"    pm.expect(fines.totalAmount).to.exist;\r",
+									"    pm.expect(fines.currency).to.exist;\r",
+									"    pm.expect(fines.items).to.be.an(\"array\");\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Общая сумма штрафов >= 0\", () => {\r",
+									"    pm.expect(fines.totalAmount).to.be.at.least(0);\r",
+									"});\r",
+									"\r",
+									"if (fines.items.length > 0) {\r",
+									"    const item = fines.items[0];\r",
+									"    pm.test(\"Элемент штрафа содержит loanId и fine\", () => {\r",
+									"        pm.expect(item.loanId).to.exist;\r",
+									"        pm.expect(item.fine).to.exist;\r",
+									"        pm.expect(item.fine.amount).to.exist;\r",
+									"        pm.expect(item.fine.currency).to.exist;\r",
+									"    });\r",
+									"}\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/loans/{loanId}/fines",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"loans",
+								"{loanId}",
+								"fines"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
