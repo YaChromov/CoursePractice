@@ -1,0 +1,842 @@
+openapi: 3.0.3
+info:
+  title: Library Service API
+  version: "1.0.0"
+  description: |
+    API сервиса библиотеки: поиск книг, аренда и возврат, штрафы за просрочку,
+    резервирование, история заимствований и отзывы о книге.
+
+servers:
+  - url: https://api.library.example.com/v1
+    description: Production
+  - url: http://localhost:8080/v1
+    description: Local test server
+
+tags:
+  - name: Books
+    description: Операции с книгами и отзывами
+  - name: Loans
+    description: Аренда и возврат книг
+  - name: Reservations
+    description: Резервирование книг
+  - name: Users
+    description: Пользователи и их история
+  - name: Fines
+    description: Штрафы за просрочку
+
+paths:
+  /books:
+    get:
+      tags: [Books]
+      summary: Поиск книг по автору и жанру
+      description: Возвращает список книг, фильтруемый по автору, жанру и названию. Поддерживает пагинацию и сортировку.
+      parameters:
+        - in: query
+          name: author
+          description: Фильтр по автору (частичное совпадение)
+          required: false
+          schema:
+            type: string
+            maxLength: 255
+        - in: query
+          name: genre
+          description: Фильтр по жанру (частичное или точное совпадение)
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - in: query
+          name: title
+          description: Фильтр по названию (частичное совпадение)
+          required: false
+          schema:
+            type: string
+            maxLength: 255
+        - in: query
+          name: page
+          description: Номер страницы (начиная с 1)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: size
+          description: Размер страницы
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - in: query
+          name: sort
+          description: Поле сортировки
+          required: false
+          schema:
+            type: string
+            enum: [title, author, publishedYear]
+        - in: query
+          name: direction
+          description: Направление сортировки
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        "200":
+          description: Пагинированный список книг
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookPage'
+        "400":
+          description: Ошибка запроса (некорректные параметры)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /loans:
+    post:
+      tags: [Loans]
+      summary: Аренда книги
+      description: Создаёт новый заем книги пользователем при наличии доступных экземпляров и соблюдении правил.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLoanRequest'
+      responses:
+        "201":
+          description: Заем создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        "400":
+          description: Ошибка запроса (книга недоступна, превышен лимит займов и т.п.)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Пользователь или книга не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Неавторизован
+        "403":
+          description: Недостаточно прав
+
+  /loans/{loanId}:
+    get:
+      tags: [Loans]
+      summary: Получить информацию о заеме
+      description: Возвращает подробную информацию о конкретном займе.
+      parameters:
+        - in: path
+          name: loanId
+          description: Идентификатор займа
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Информация о заеме
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        "404":
+          description: Заем не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /loans/{loanId}/return:
+    post:
+      tags: [Loans]
+      summary: Возврат книги
+      description: Отмечает возврат книги по займу. При необходимости рассчитывает штраф.
+      parameters:
+        - in: path
+          name: loanId
+          description: Идентификатор займа
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnLoanRequest'
+      responses:
+        "200":
+          description: Возврат выполнен; возвращает обновлённый займ и рассчитанный штраф (если есть)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnLoanResponse'
+        "404":
+          description: Займ не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: Невозможно вернуть (займ уже закрыт или конфликт состояния)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /loans/{loanId}/fine:
+    get:
+      tags: [Fines]
+      summary: Расчет штрафа за просрочку по займу
+      description: Возвращает рассчитанный штраф за просрочку по текущему состоянию займа.
+      parameters:
+        - in: path
+          name: loanId
+          description: Идентификатор займа
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Детали штрафа
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fine'
+        "404":
+          description: Займ не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/{userId}/loans:
+    get:
+      tags: [Users]
+      summary: История заимствований пользователя
+      description: Возвращает список займов пользователя; можно фильтровать только активные.
+      parameters:
+        - in: path
+          name: userId
+          description: Идентификатор пользователя
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: activeOnly
+          description: Возвращать только активные займы
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Список займов пользователя
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Loan'
+        "404":
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/{userId}/fines:
+    get:
+      tags: [Fines, Users]
+      summary: Сводка штрафов пользователя
+      description: Возвращает текущую сумму штрафов пользователя и детализацию по займам.
+      parameters:
+        - in: path
+          name: userId
+          description: Идентификатор пользователя
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Сводная информация о штрафах
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserFines'
+        "404":
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /reservations:
+    post:
+      tags: [Reservations]
+      summary: Создать резервирование книги
+      description: Создаёт резервирование книги пользователем. Резерв действует ограниченное время.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequest'
+      responses:
+        "201":
+          description: Резервирование создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        "400":
+          description: Ошибка запроса (превышены лимиты, книга уже в аренде/резерве и т.п.)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Пользователь или книга не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /reservations/{reservationId}:
+    get:
+      tags: [Reservations]
+      summary: Получить информацию о резервировании
+      description: Возвращает детали резервирования.
+      parameters:
+        - in: path
+          name: reservationId
+          description: Идентификатор резервирования
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Информация о резервировании
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        "404":
+          description: Резервирование не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags: [Reservations]
+      summary: Отменить резервирование
+      description: Отменяет активное резервирование.
+      parameters:
+        - in: path
+          name: reservationId
+          description: Идентификатор резервирования
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Резервирование отменено
+        "404":
+          description: Резервирование не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: Невозможно отменить (резерв неактивен/исполнен)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /books/{bookId}/reviews:
+    get:
+      tags: [Books]
+      summary: Получить отзывы о книге
+      description: Возвращает пагинированный список отзывов о книге.
+      parameters:
+        - in: path
+          name: bookId
+          description: Идентификатор книги
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: page
+          description: Номер страницы (начиная с 1)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: size
+          description: Размер страницы
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Пагинированный список отзывов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+        "404":
+          description: Книга не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags: [Books]
+      summary: Создать отзыв о книге
+      description: Добавляет отзыв пользователя о книге.
+      parameters:
+        - in: path
+          name: bookId
+          description: Идентификатор книги
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReviewRequest'
+      responses:
+        "201":
+          description: Отзыв создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        "400":
+          description: Ошибка запроса (некорректный рейтинг, пустой текст и т.п.)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Книга или пользователь не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Неавторизован
+        "403":
+          description: Недостаточно прав
+
+components:
+  schemas:
+    Book:
+      type: object
+      description: Книга в каталоге библиотеки.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Уникальный идентификатор книги.
+        title:
+          type: string
+          maxLength: 255
+          description: Название книги.
+        author:
+          type: string
+          maxLength: 255
+          description: Автор книги.
+        genre:
+          type: string
+          maxLength: 100
+          description: Жанр книги.
+        isbn:
+          type: string
+          description: ISBN-10 или ISBN-13.
+          pattern: '^(97(8|9))?\d{9}(\d|X)$'
+        publishedYear:
+          type: integer
+          minimum: 1450
+          maximum: 2100
+          description: Год публикации.
+        publisher:
+          type: string
+          maxLength: 255
+          description: Издательство.
+        availableCopies:
+          type: integer
+          minimum: 0
+          description: Доступное количество экземпляров.
+        totalCopies:
+          type: integer
+          minimum: 0
+          description: Общее количество экземпляров.
+      required: [id, title, author, genre, availableCopies, totalCopies]
+
+    Loan:
+      type: object
+      description: Заем книги пользователем.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Идентификатор займа.
+        userId:
+          type: string
+          format: uuid
+          description: Идентификатор пользователя.
+        bookId:
+          type: string
+          format: uuid
+          description: Идентификатор книги.
+        loanDate:
+          type: string
+          format: date-time
+          description: Дата/время начала займа (UTC).
+        dueDate:
+          type: string
+          format: date-time
+          description: Дата/время планового возврата (UTC).
+        returnDate:
+          type: string
+          format: date-time
+          description: Фактическая дата возврата (UTC), если возвращено.
+          nullable: true
+        status:
+          type: string
+          enum: [ACTIVE, RETURNED, OVERDUE]
+          description: Статус займа.
+        fine:
+          allOf:
+            - $ref: '#/components/schemas/Fine'
+          description: Расчётный штраф (если есть).
+      required: [id, userId, bookId, loanDate, dueDate, status]
+
+    User:
+      type: object
+      description: Пользователь библиотеки.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Идентификатор пользователя.
+        name:
+          type: string
+          maxLength: 255
+          description: Полное имя пользователя.
+        email:
+          type: string
+          format: email
+          description: Электронная почта.
+        memberSince:
+          type: string
+          format: date-time
+          description: Дата регистрации (UTC).
+        role:
+          type: string
+          enum: [READER, LIBRARIAN, ADMIN]
+          description: Роль пользователя.
+        active:
+          type: boolean
+          description: Активен ли пользователь.
+      required: [id, name, email, memberSince, active]
+
+    Reservation:
+      type: object
+      description: Резервирование книги пользователем.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Идентификатор резервирования.
+        userId:
+          type: string
+          format: uuid
+          description: Идентификатор пользователя.
+        bookId:
+          type: string
+          format: uuid
+          description: Идентификатор книги.
+        status:
+          type: string
+          enum: [ACTIVE, CANCELLED, FULFILLED, EXPIRED]
+          description: Статус резервирования.
+        createdAt:
+          type: string
+          format: date-time
+          description: Дата/время создания (UTC).
+        expiresAt:
+          type: string
+          format: date-time
+          description: Дата/время истечения (UTC).
+      required: [id, userId, bookId, status, createdAt, expiresAt]
+
+    Review:
+      type: object
+      description: Отзыв пользователя о книге.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Идентификатор отзыва.
+        bookId:
+          type: string
+          format: uuid
+          description: Идентификатор книги.
+        userId:
+          type: string
+          format: uuid
+          description: Идентификатор пользователя.
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: Рейтинг от 1 до 5.
+        comment:
+          type: string
+          maxLength: 2000
+          description: Текст отзыва.
+        createdAt:
+          type: string
+          format: date-time
+          description: Дата/время создания (UTC).
+        updatedAt:
+          type: string
+          format: date-time
+          description: Дата/время обновления (UTC).
+      required: [id, bookId, userId, rating, comment, createdAt]
+
+    Fine:
+      type: object
+      description: Штраф за просрочку.
+      properties:
+        amount:
+          type: number
+          format: float
+          minimum: 0
+          description: Сумма штрафа.
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+          description: Валюта ISO 4217 (например, BYN, RUB, USD).
+        daysOverdue:
+          type: integer
+          minimum: 0
+          description: Количество дней просрочки.
+        dailyRate:
+          type: number
+          format: float
+          minimum: 0
+          description: Ставка штрафа в день.
+      required: [amount, currency, daysOverdue, dailyRate]
+
+    BookPage:
+      type: object
+      description: Пагинированный список книг.
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Book'
+        page:
+          type: integer
+          minimum: 1
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+      required: [content, page, size, totalElements, totalPages]
+
+    ReviewPage:
+      type: object
+      description: Пагинированный список отзывов.
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+        page:
+          type: integer
+          minimum: 1
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+      required: [content, page, size, totalElements, totalPages]
+
+    UserFines:
+      type: object
+      description: Сводка штрафов пользователя.
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: Идентификатор пользователя.
+        totalAmount:
+          type: number
+          format: float
+          minimum: 0
+          description: Общая сумма штрафов.
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+          description: Валюта ISO 4217.
+        items:
+          type: array
+          description: Детализация штрафов по займам.
+          items:
+            type: object
+            properties:
+              loanId:
+                type: string
+                format: uuid
+              fine:
+                $ref: '#/components/schemas/Fine'
+            required: [loanId, fine]
+      required: [userId, totalAmount, currency, items]
+
+    CreateLoanRequest:
+      type: object
+      description: Запрос на создание займа книги.
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: Идентификатор пользователя.
+        bookId:
+          type: string
+          format: uuid
+          description: Идентификатор книги.
+        termDays:
+          type: integer
+          minimum: 1
+          maximum: 60
+          description: Срок займа в днях.
+      required: [userId, bookId, termDays]
+
+    ReturnLoanRequest:
+      type: object
+      description: Параметры возврата книги.
+      properties:
+        returnedAt:
+          type: string
+          format: date-time
+          description: Фактическое время возврата (UTC). Если не указано — используется текущее время сервера.
+      required: [returnedAt]
+
+    ReturnLoanResponse:
+      type: object
+      description: Результат операции возврата книги.
+      properties:
+        loan:
+          $ref: '#/components/schemas/Loan'
+        fine:
+          $ref: '#/components/schemas/Fine'
+      required: [loan]
+
+    CreateReservationRequest:
+      type: object
+      description: Запрос на создание резервирования книги.
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: Идентификатор пользователя.
+        bookId:
+          type: string
+          format: uuid
+          description: Идентификатор книги.
+        ttlDays:
+          type: integer
+          minimum: 1
+          maximum: 30
+          description: Срок действия резервирования в днях.
+      required: [userId, bookId, ttlDays]
+
+    CreateReviewRequest:
+      type: object
+      description: Запрос на создание отзыва о книге.
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: Идентификатор пользователя, оставляющего отзыв.
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: Рейтинг книги (1–5).
+        comment:
+          type: string
+          maxLength: 2000
+          description: Текст отзыва.
+      required: [userId, rating, comment]
+
+    Error:
+      type: object
+      description: Ошибка API.
+      properties:
+        code:
+          type: string
+          description: Код ошибки (например, VALIDATION_ERROR, NOT_FOUND).
+        message:
+          type: string
+          description: Человекочитаемое описание ошибки.
+        details:
+          type: array
+          description: Дополнительные сведения о проблемных полях/параметрах.
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                description: Имя поля/параметра.
+              issue:
+                type: string
+                description: Описание проблемы.
+      required: [code, message]
